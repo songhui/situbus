@@ -1,6 +1,8 @@
 # Transit API showcase
 
-A small, dependency-free Node application demonstrating real-time feeds in three categories: stop leaving time, bus location, and disruptions/alerts. The page reads [Trøndelag](norway-trondelag.md), [Oslo](norway-oslo.md), or [London](uk-london.md) metadata at load time. The city selector reloads the chosen Markdown catalog. Illustrative examples and live responses are labeled separately. The local server makes API requests and supplies provider credentials.
+[City and API comparison](summary.md)
+
+A small, dependency-free Node application demonstrating real-time feeds in three categories: stop leaving time, bus location, and disruptions/alerts. The page reads [Trøndelag](norway-trondelag.md), [Oslo](norway-oslo.md), [London](uk-london.md), or [Sofia](bg-sofia.md) metadata at load time. The city selector reloads the chosen Markdown catalog. Illustrative examples and live responses are labeled separately. The local server makes API requests and supplies provider credentials.
 
 ## Run
 
@@ -16,7 +18,7 @@ PORT=8080 ET_CLIENT_NAME=situbus-api-showcase docker compose up --build
 
 With Node 20 or newer, `node server.js` also works directly. No package installation is required.
 
-Open `?city=norway-oslo` or `?city=uk-london` to select a city directly. The dropdown is populated from `norway-*.md` and `uk-*.md` files in this directory.
+Open `?city=norway-oslo`, `?city=uk-london`, or `?city=bg-sofia` to select a city directly. The dropdown is populated from `norway-*.md`, `uk-*.md`, and `bg-*.md` files in this directory.
 
 ## London credentials
 
@@ -37,6 +39,7 @@ Entur requires `ET-Client-Name` in the form `<company>-<application>`. Their [cl
 - The GTFS-RT reader decodes a useful subset of Trip Updates, Vehicle Positions and Service Alerts and shows at most the first 100 entities. It does not expose every field of the protobuf specification. The stop ID filter for Trip Updates is applied after downloading the full feed.
 - Sample results are fictional examples for layout demonstration; press **Run request** for current data. Live upstream failures are shown as errors.
 - Oslo's three vehicle-position cards remain visible and explain that `RUT` does not publish those standard feeds through Entur. Ruter's [vehicle platform documentation](https://adt.transhub.io/latest/asyncapi/) describes partner access; it does not grant public read access.
+- Sofia's three GTFS-RT feeds are public and require no API key. Optional exact GTFS ID filters run after the feed download. Bulgaria's national catalog lists SIRI representations, which have informational cards until their direct access details are verified. See [Sofia Traffic data](https://sofiatraffic.bg/en/info-center/gtfs-danni).
 
 ### Vehicle Positions filters
 

@@ -3,12 +3,13 @@ import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parseCatalog } from './public/catalog.js';
+import { renderSummary } from './markdown.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const clientName = process.env.ET_CLIENT_NAME || 'situbus-api-showcase';
 const upstream = 'https://api.entur.io';
-const paths = { '/': ['public/index.html', 'text/html'], '/app.js': ['public/app.js', 'text/javascript'], '/style.css': ['public/style.css', 'text/css'], '/vehicle.css': ['public/vehicle.css', 'text/css'], '/atlas.css': ['public/atlas.css', 'text/css'], '/catalog.js': ['public/catalog.js', 'text/javascript'] };
+const paths = { '/': ['public/index.html', 'text/html'], '/app.js': ['public/app.js', 'text/javascript'], '/style.css': ['public/style.css', 'text/css'], '/vehicle.css': ['public/vehicle.css', 'text/css'], '/atlas.css': ['public/atlas.css', 'text/css'], '/catalog.js': ['public/catalog.js', 'text/javascript'], '/summary.css': ['public/summary.css', 'text/css'], '/summary.md': ['summary.md', 'text/markdown'] };
 
 function send(res, status, data, type = 'application/json') {
   res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -64,7 +65,7 @@ const string = value => value?.toString('utf8') ?? null;
 const float = value => value?.readFloatLE(0) ?? null;
 const numeric = value => value == null ? null : Number(value);
 
-function decodeVehicleFeed(buffer) {
+function decodeVehicleFeed(buffer, { routeId = '', vehicleId = '' } = {}) {
   const feed = fields(buffer);
   const header = fields(first(feed, 1) || Buffer.alloc(0));
   const entities = feed.filter(x => x.number === 2).map(item => {
@@ -83,7 +84,7 @@ function decodeVehicleFeed(buffer) {
       stopId: string(first(vehicle, 7)),
       timestamp: numeric(first(vehicle, 5))
     };
-  }).filter(Boolean);
+  }).filter(entity => entity && (!routeId || entity.trip.routeId === routeId) && (!vehicleId || entity.vehicle.id === vehicleId));
   return { header: { version: string(first(header, 1)), timestamp: numeric(first(header, 3)) }, entityCount: entities.length, entities: entities.slice(0, 100), note: entities.length > 100 ? 'Showing first 100 entities' : undefined };
 }
 
@@ -101,7 +102,7 @@ function translated(items, number) {
   });
   return translations.find(x => x.language === 'en')?.text || translations[0]?.text || null;
 }
-function decodeTripFeed(buffer, stopFilter = '') {
+function decodeTripFeed(buffer, stopFilter = '', routeId = '') {
   const feed = fields(buffer);
   const updates = feed.filter(x => x.number === 2).map(item => {
     const entity = fields(item.value);
@@ -113,22 +114,24 @@ function decodeTripFeed(buffer, stopFilter = '') {
       return { stopId: string(first(stop, 4)), stopSequence: numeric(first(stop, 1)), departureTime: numeric(first(departure, 2)), departureDelay: signed32(first(departure, 1)), arrivalTime: numeric(first(arrival, 2)), arrivalDelay: signed32(first(arrival, 1)), scheduleRelationship: numeric(first(stop, 5)) };
     });
     return { id: string(first(entity, 1)), trip: { tripId: string(first(trip, 1)), routeId: string(first(trip, 5)), scheduleRelationship: numeric(first(trip, 4)) }, timestamp: numeric(first(update, 4)), delay: signed32(first(update, 5)), stops: stopFilter ? stops.filter(x => x.stopId === stopFilter) : stops.slice(0, 20) };
-  }).filter(Boolean).filter(x => !stopFilter || x.stops.length);
+  }).filter(Boolean).filter(x => (!stopFilter || x.stops.length) && (!routeId || x.trip.routeId === routeId));
   return { header: feedHeader(feed), matchingTripCount: updates.length, trips: updates.slice(0, 100), note: 'Decoded subset of GTFS-RT. Stop filtering is applied after downloading the complete source feed.' };
 }
-function decodeAlertsFeed(buffer) {
+function decodeAlertsFeed(buffer, { routeId = '', stopFilter = '' } = {}) {
   const feed = fields(buffer);
   const alerts = feed.filter(x => x.number === 2).map(item => {
     const entity = fields(item.value), bytes = first(entity, 5);
     if (!bytes) return null;
     const alert = fields(bytes);
-    return { id: string(first(entity, 1)), header: translated(alert, 10), description: translated(alert, 11), cause: numeric(first(alert, 6)), effect: numeric(first(alert, 7)), severity: numeric(first(alert, 14)), affected: alert.filter(x => x.number === 5).map(x => { const selector = fields(x.value); return { routeId: string(first(selector, 2)), stopId: string(first(selector, 5)), tripId: string(first(nested(selector, 4), 1)) }; }).slice(0, 30), activePeriods: alert.filter(x => x.number === 1).map(x => { const period = fields(x.value); return { start: numeric(first(period, 1)), end: numeric(first(period, 2)) }; }) };
+    const affected = alert.filter(x => x.number === 5).map(x => { const selector = fields(x.value); return { routeId: string(first(selector, 2)), stopId: string(first(selector, 5)), tripId: string(first(nested(selector, 4), 1)) }; });
+    if ((routeId || stopFilter) && !affected.some(item => (!routeId || item.routeId === routeId) && (!stopFilter || item.stopId === stopFilter))) return null;
+    return { id: string(first(entity, 1)), header: translated(alert, 10), description: translated(alert, 11), cause: numeric(first(alert, 6)), effect: numeric(first(alert, 7)), severity: numeric(first(alert, 14)), affected: affected.slice(0, 30), activePeriods: alert.filter(x => x.number === 1).map(x => { const period = fields(x.value); return { start: numeric(first(period, 1)), end: numeric(first(period, 2)) }; }) };
   }).filter(Boolean);
   return { header: feedHeader(feed), alertCount: alerts.length, alerts: alerts.slice(0, 100), note: 'Decoded subset of GTFS-RT; numerical cause/effect codes follow the GTFS-RT specification.' };
 }
 
 async function citySlugs() {
-  return (await readdir(root)).filter(name => /^(norway|uk)-[a-z0-9-]+\.md$/.test(name)).map(name => name.slice(0, -3)).sort();
+  return (await readdir(root)).filter(name => /^(norway|uk|bg)-[a-z0-9-]+\.md$/.test(name)).map(name => name.slice(0, -3)).sort();
 }
 const expectedPaths = {
   'gtfs-trips': '/realtime/v1/gtfs-rt/trip-updates',
@@ -194,14 +197,38 @@ async function handleLondonApi(api, catalog, search, suppliedKey) {
   if (config.id === 'bods-siri-vm') return { request, data: await response.text(), format: 'xml' };
   return { request, data: await response.json() };
 }
+
+const sofiaPaths = {
+  'gtfs-trips': '/api/v1/trip-updates',
+  'gtfs-vehicles': '/api/v1/vehicle-positions',
+  'gtfs-alerts': '/api/v1/alerts'
+};
+
+async function handleSofiaApi(config, search) {
+  if (config.method !== 'GET' || config.path !== sofiaPaths[config.id]) throw new Error('Request path is not allowed');
+  const filters = {};
+  for (const field of config.controls) {
+    const value = search.get(field.name)?.trim() || '';
+    if (value.length > 150 || /[\x00-\x1f\x7f]/.test(value)) throw new Error(`Invalid ${field.label}`);
+    if (value) filters[field.name] = value;
+  }
+  const request = { method: 'GET', url: `https://gtfs.sofiatraffic.bg${config.path}`, localFilters: filters };
+  const response = await fetch(request.url, { signal: AbortSignal.timeout(20000), redirect: 'error' });
+  if (!response.ok) throw new Error(`Sofia Traffic returned HTTP ${response.status}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const data = config.id === 'gtfs-trips' ? decodeTripFeed(bytes, filters.stopFilter, filters.routeId)
+    : config.id === 'gtfs-vehicles' ? decodeVehicleFeed(bytes, filters) : decodeAlertsFeed(bytes, filters);
+  return { request, data, format: 'protobuf decoded to JSON' };
+}
 export async function handleApi(url, suppliedKey) {
-  const slug = safeId(url.searchParams.get('city'), /^(norway|uk)-[a-z0-9-]+$/, 'norway-trondelag');
+  const slug = safeId(url.searchParams.get('city'), /^(norway|uk|bg)-[a-z0-9-]+$/, 'norway-trondelag');
   const catalog = await loadCity(slug);
   const id = url.pathname.slice('/api/'.length);
   const api = catalog.categories.flatMap(category => category.apis).find(item => item.request.id === id);
   if (!api) return null;
   const config = api.request;
   if (!config.available) throw new Error(api.metadata.access || 'This feed is not publicly available for this city');
+  if (config.provider === 'sofia') return handleSofiaApi(config, url.searchParams);
   if (config.provider) return handleLondonApi(api, catalog, url.searchParams, suppliedKey);
   if (config.path !== expectedPaths[id]) throw new Error('Request path is not allowed');
   const params = {
@@ -252,6 +279,10 @@ export async function handleApi(url, suppliedKey) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
   try {
+    if (req.method === 'GET' && url.pathname === '/summary') {
+      const markdown = await readFile(path.join(root, 'summary.md'), 'utf8');
+      return send(res, 200, renderSummary(markdown), 'text/html');
+    }
     if (req.method === 'GET' && url.pathname === '/api/cities') {
       const cities = await Promise.all((await citySlugs()).map(async slug => ({ slug, title: (await loadCity(slug)).title })));
       return send(res, 200, cities);
@@ -260,7 +291,7 @@ const server = http.createServer(async (req, res) => {
       const result = await handleApi(url, req.headers['x-showcase-api-key']);
       return result ? send(res, 200, result) : send(res, 404, { error: 'Unknown API' });
     }
-    if (req.method === 'GET' && /^\/(norway|uk)-[a-z0-9-]+\.md$/.test(url.pathname)) {
+    if (req.method === 'GET' && /^\/(norway|uk|bg)-[a-z0-9-]+\.md$/.test(url.pathname)) {
       const slug = url.pathname.slice(1, -3);
       if (!(await citySlugs()).includes(slug)) return send(res, 404, { error: 'Unknown city' });
       return send(res, 200, await readFile(path.join(root, `${slug}.md`), 'utf8'), 'text/markdown');

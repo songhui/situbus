@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check public/app.js && node --check public/catalog.js"
+    "check": "node --check server.js && node --check markdown.js && node --check public/app.js && node --check public/catalog.js"
   },
   "engines": { "node": ">=20" }
 }
