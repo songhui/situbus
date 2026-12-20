@@ -1,0 +1,8 @@
+services:
+  showcase:
+    build: .
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      ET_CLIENT_NAME: ${ET_CLIENT_NAME:-situbus-api-showcase}
+    restart: unless-stopped

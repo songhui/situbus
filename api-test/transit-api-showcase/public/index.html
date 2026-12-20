@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c1c">
+  <title>Situbus · Real-time bus API atlas</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vehicle.css">
+  <link rel="stylesheet" href="/atlas.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="hero"><div class="shell">
+    <div class="topline"><div class="eyebrow"><span class="signal"></span> SITU<span class="accent">BUS</span> / API ATLAS</div><label class="city-picker">CITY <select id="city-select" aria-label="Choose city"></select></label></div>
+    <div class="hero-grid"><div><h1 id="hero-title">Real-time bus<br><em>data atlas.</em></h1><p class="lede" id="hero-lede">Loading city catalog…</p></div><div class="hero-aside"><span>LOCATION</span><strong id="hero-region">Norway</strong><span id="hero-provider">DATA PROVIDER · ENTUR</span></div></div>
+    <div class="hero-meta"><span id="category-count">DATA CATEGORIES</span><span id="api-count">API EXAMPLES</span><span>LIVE REQUESTS · SAMPLE MODE</span></div>
+  </div></header>
+  <main class="shell"><section id="credentials" class="credentials" aria-labelledby="credentials-title" hidden><h2 id="credentials-title">API access</h2><p>Enter your own API keys to run live requests. Keys are used only for your requests and cleared when the page reloads. Illustrative samples are available without keys.</p><div id="credential-fields" class="credential-fields"></div></section><div class="intro"><div><span class="section-kicker">THE API ATLAS</span><h2>Follow the data</h2></div><p id="catalog-intro">Each category begins with a widely used standard feed, then SIRI, then an Entur GraphQL view.</p></div><nav class="category-nav" id="category-nav" aria-label="Data categories"></nav><div id="categories"></div><aside class="availability"><div class="availability-mark">i</div><div><h3 id="availability-title">Availability</h3><p id="availability-text"></p><a id="availability-link" href="https://developer.entur.no/open-data/realtime" target="_blank" rel="noreferrer">Source and access details ↗</a><span class="availability-extra"> · <a id="coverage-link" href="https://developer.entur.no/open-data/realtime" target="_blank" rel="noreferrer">Entur coverage table ↗</a></span></div></aside></main>
+  <footer class="shell"><span>SITUBUS / API ATLAS</span><span><a id="attribution" href="https://data.norge.no/nlod/en/2.0" target="_blank" rel="noreferrer">Data © Entur · NLOD licence</a></span><span><a id="markdown-link" href="/norway-trondelag.md">Read this city’s Markdown ↗</a></span></footer>
+</body>
+</html>
