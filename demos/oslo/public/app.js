@@ -1,3 +1,5 @@
+import { createJourneyUI } from './journey.js';
+
 const screen = document.querySelector('#screen');
 const tabs = document.querySelector('#tabs');
 const center = { latitude: 59.911, longitude: 10.750 };
@@ -19,6 +21,13 @@ const iconPaths = {
   metro: '<circle cx="12" cy="12" r="9"/><path d="M8 8h8m-4 0v9"/>',
   tram: '<rect x="6" y="5" width="12" height="14" rx="4"/><path d="M6 12h12m-8-7 5-3m-6 17-2 2m8-2 2 2M9 16h.01M15 16h.01"/>',
   stop: '<path d="M4 20h16M8 20v-5m8 5v-5"/><rect x="3" y="3" width="18" height="12" rx="3"/><path d="M7 7h10m-10 4h6"/>',
+  journey: '<circle cx="6" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 5h6a3.5 3.5 0 0 1 0 7H9a3.5 3.5 0 0 0 0 7h6"/>',
+  walk: '<circle cx="13" cy="4" r="2"/><path d="m13 8-3 5 4 3 2 5m-6-8-3 6m6-11 3 4 3 1m-6-5-4 2-2 3"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/>',
+  swap: '<path d="M8 20V4m-4 4 4-4 4 4m4-4v16m-4-4 4 4 4-4"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
 };
 
 function el(tag, className, content) {
@@ -79,11 +88,12 @@ function route() {
     const id = new URLSearchParams(hash).get('stop');
     if (/^NSR:StopPlace:\d+$/.test(id || '')) return { tab: 'detail', id };
   }
+  if (['journey', 'journey-detail', 'journey-locked'].includes(hash)) return { tab: hash, id: null };
   return { tab: hash === 'favorites' ? 'favorites' : 'stops', id: null };
 }
 
 function navigate(tab, stopId) {
-  const hash = tab === 'detail' ? `stop=${encodeURIComponent(stopId)}` : tab === 'favorites' ? 'favorites' : '';
+  const hash = tab === 'detail' ? `stop=${encodeURIComponent(stopId)}` : tab === 'stops' ? '' : tab;
   if (location.hash.slice(1) !== hash) location.hash = hash;
   else render();
 }
@@ -438,10 +448,12 @@ function render() {
   const current = route();
   screen.replaceChildren();
   if (current.tab === 'detail') renderDetail(current.id);
+  else if (current.tab === 'journey') journeyUI.renderSearch();
+  else if (current.tab === 'journey-detail' || current.tab === 'journey-locked') journeyUI.renderDetail(current.tab === 'journey-locked');
   else renderList(current.tab);
-  const selected = current.tab === 'detail' ? lastList : current.tab;
+  const selected = current.tab === 'detail' ? lastList : current.tab.startsWith('journey') ? 'journey' : current.tab;
   tabs.replaceChildren(...[
-    ['stops', 'Stops', 'stop'], ['favorites', 'Favorites', 'star'],
+    ['stops', 'Stops', 'stop'], ['journey', 'Journey', 'journey'], ['favorites', 'Favorites', 'star'],
   ].map(([tab, title, symbol]) => {
     const tabButton = button(`tab-button ${selected === tab ? 'active' : ''}`, title,
       [icon(symbol), el('span', '', title)], () => navigate(tab));
@@ -464,13 +476,16 @@ function onRoute() {
     boardRequest++;
     boardLoading = false;
     board = null;
-    lastList = current.tab;
+    if (current.tab === 'stops' || current.tab === 'favorites') lastList = current.tab;
     render();
+    journeyUI.onRoute();
     if (current.tab === 'stops' && !hasLoadedNearby && !nearbyLoading && !nearbyError) loadNearby();
   }
   window.scrollTo(0, 0);
 }
 
+const journeyUI = createJourneyUI({ screen, el, icon, button, heading, message, loading, attribution,
+  getJson, nextTime, navigate, route, render });
 window.addEventListener('hashchange', onRoute);
 onRoute();
 if (navigator.permissions && window.isSecureContext && navigator.geolocation) {
@@ -484,9 +499,13 @@ setInterval(() => {
   if (current.tab === 'detail' && !document.hidden) loadBoard(current.id, true);
 }, 30000);
 setInterval(() => {
+  if (!document.hidden) journeyUI.refreshLocked();
+}, 15000);
+setInterval(() => {
   for (const node of document.querySelectorAll('[data-expected]')) node.textContent = remaining(node.dataset.expected);
 }, 5000);
 document.addEventListener('visibilitychange', () => {
   const current = route();
   if (!document.hidden && current.tab === 'detail') loadBoard(current.id, true);
+  if (!document.hidden) journeyUI.refreshLocked();
 });

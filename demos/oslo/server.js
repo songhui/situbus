@@ -1,10 +1,12 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { nearby, departures } from './entur.js';
+import { nearby, departures, searchStops, journeys, journeyUpdates } from './entur.js';
 
 const assets = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/journey.js': ['journey.js', 'text/javascript; charset=utf-8'],
+  '/journey-model.js': ['journey-model.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
 };
 
@@ -43,6 +45,30 @@ const server = createServer(async (request, response) => {
       const result = await departures(id);
       if (!result) return sendJson(response, 404, { error: 'This stop could not be found.' });
       return sendJson(response, 200, result);
+    }
+    if (url.pathname === '/api/stops/search') {
+      const text = (url.searchParams.get('q') || '').trim();
+      if (text.length < 2 || text.length > 100) return sendJson(response, 400, { error: 'Enter a stop name (2–100 characters).' });
+      return sendJson(response, 200, { stops: await searchStops(text) });
+    }
+    if (url.pathname === '/api/journeys') {
+      const from = url.searchParams.get('from') || '';
+      const to = url.searchParams.get('to') || '';
+      const when = url.searchParams.get('when') || new Date().toISOString();
+      if (![from, to].every(id => /^NSR:StopPlace:\d+$/.test(id)) || from === to || !Number.isFinite(Date.parse(when))) {
+        return sendJson(response, 400, { error: 'Choose two different stops and a valid departure time.' });
+      }
+      return sendJson(response, 200, { journeys: await journeys(from, to, new Date(when).toISOString()) });
+    }
+    if (url.pathname === '/api/journey-updates') {
+      const ids = url.searchParams.getAll('id');
+      const dates = url.searchParams.getAll('date');
+      const valid = ids.length > 0 && ids.length <= 12 && ids.length === dates.length
+        && ids.every((id, index) => dates[index]
+          ? /^RUT:ServiceJourney:[a-zA-Z0-9_-]{1,120}$/.test(id) && /^\d{4}-\d{2}-\d{2}$/.test(dates[index])
+          : /^RUT:DatedServiceJourney:[a-zA-Z0-9_-]{1,120}$/.test(id));
+      if (!valid) return sendJson(response, 400, { error: 'Invalid journey references.' });
+      return sendJson(response, 200, await journeyUpdates(ids.map((id, index) => ({ id, date: dates[index] }))));
     }
     if (Object.hasOwn(assets, url.pathname)) {
       const [file, type] = assets[url.pathname];

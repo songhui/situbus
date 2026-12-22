@@ -150,3 +150,107 @@ h2 { font-size: 1.16rem; font-weight: 700; letter-spacing: -.025em; }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; }
 }
+
+/* Journey search, route details and the locked connection monitor. */
+.journey-search { padding: 13px; }
+.journey-inputs { display: flex; gap: 10px; align-items: flex-start; }
+.journey-fields { flex: 1; min-width: 0; }
+.journey-field + .journey-field { border-top: 1px solid var(--line); }
+.journey-field-row { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.journey-label { color: var(--muted); font-weight: 650; font-size: .87rem; width: 36px; flex: none; }
+.journey-input { min-width: 0; width: 100%; color: var(--text); background: transparent; border: 0; border-radius: 5px; padding: 11px 2px; font: inherit; font-size: 16px; font-weight: 600; }
+.journey-input::placeholder { color: var(--muted); opacity: .85; font-weight: 400; }
+.clear-stop { width: 32px; height: 42px; color: var(--muted); display: grid; place-items: center; flex: none; padding: 0; }
+.clear-stop .icon { width: 15px; height: 15px; }
+.swap-button { margin-top: 30px; background: var(--accent-fill); box-shadow: none; }
+.stop-suggestions:empty { display: none; }
+.stop-suggestions { border-radius: 12px; background: var(--background); margin: 0 0 8px; overflow: hidden; }
+.suggestion-button { display: flex; width: 100%; min-height: 47px; align-items: center; justify-content: space-between; text-align: left; gap: 6px; padding: 8px 10px; }
+.suggestion-button + .suggestion-button { border-top: 1px solid var(--line); }
+.suggestion-button > span:first-child { display: grid; gap: 3px; min-width: 0; }
+.suggestion-button strong { font-size: .9rem; overflow-wrap: anywhere; }
+.suggestion-button .icon { color: var(--muted); width: 15px; height: 15px; }
+.suggestion-note { color: var(--muted); font-size: .85rem; padding: 12px; }
+.search-time { display: flex; align-items: center; gap: 7px; margin: 11px 0 0; color: var(--muted); font-size: .86rem; }
+.search-time .icon { width: 17px; height: 17px; }
+.journey-search-button { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.journey-search-button .icon { width: 18px; height: 18px; }
+.journey-result { padding: 16px; width: 100%; text-align: left; display: grid; gap: 10px; margin-bottom: 11px; }
+.journey-result-top, .journey-result-bottom { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.journey-time { font-size: 1.14rem; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.journey-duration { font-size: .99rem; white-space: nowrap; color: var(--muted); }
+.journey-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.journey-badge { display: inline-flex; border-radius: 9px; flex: none; align-items: center; justify-content: center; gap: 5px; padding: 7px 9px; font-size: .94rem; font-weight: 700; min-height: 34px; color: #fff; }
+.journey-badge .icon { width: 19px; height: 19px; }
+.journey-badge.walking { background: var(--surface-raised); color: var(--muted); }
+.journey-detail-title { font-size: clamp(1.9rem, 6vw, 2.5rem); }
+.journey-detail-time { margin: 13px 0; font-size: 1.27rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.lock-action { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.lock-action .icon { width: 21px; height: 21px; }
+.lock-hint { text-align: center; padding: 10px 6px 0; line-height: 1.4; }
+.locked-resume { width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 13px; }
+.tracking-panel { padding: 14px; border: 1px solid var(--accent); margin-bottom: 10px; }
+.tracking-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.tracking-heading .text-button { min-height: 38px; }
+.tracking-label { display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: .96rem; color: var(--accent); }
+.tracking-label .icon { width: 18px; height: 18px; }
+.tracking-update { display: flex; gap: 6px; align-items: center; font-size: .8rem; color: var(--muted); margin-bottom: 9px; }
+.tracking-panel p { line-height: 1.4; }
+.next-transfer-label { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; font-weight: 650; font-size: .94rem; }
+.transfer-card { padding: 14px; margin-bottom: 10px; border-left: 4px solid var(--muted); }
+.transfer-good { border-left-color: #489c71; }
+.transfer-warning { border-left-color: #d69b35; }
+.transfer-danger { border-left-color: #d85562; }
+.transfer-title { display: grid; gap: 5px; }
+.transfer-status { font-weight: 720; font-size: 1rem; }
+.transfer-good .transfer-status { color: var(--accent); }
+.transfer-warning .transfer-status { color: #be7b15; }
+.transfer-danger .transfer-status, .event-alert { color: #cb4c56; }
+@media (prefers-color-scheme: dark) {
+  .transfer-warning .transfer-status { color: #ffd081; }
+  .transfer-danger .transfer-status, .event-alert { color: #ff9a9f; }
+}
+.transfer-times { display: grid; grid-template-columns: 1fr 19px 1fr; gap: 8px; align-items: center; margin-top: 13px; }
+.transfer-time { display: grid; gap: 4px; min-width: 0; }
+.transfer-time > strong { font-size: 1.35rem; letter-spacing: -.025em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.transfer-time > small, .transfer-time > span { font-size: .75rem; }
+.event-source { color: var(--muted); font-weight: 600; }
+.transfer-arrow { color: var(--muted); display: flex; justify-content: center; }
+.transfer-arrow .icon { width: 18px; height: 18px; }
+.transfer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding-top: 11px; margin-top: 12px; border-top: 1px solid var(--line); font-size: .83rem; }
+.transfer-bottom > span { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+.transfer-bottom .icon { width: 17px; height: 17px; }
+.transfer-margin { font-variant-numeric: tabular-nums; font-size: .95rem; text-align: right; }
+.transfer-note { font-size: .78rem; line-height: 1.45; color: var(--muted); margin-top: 9px; }
+.transfer-completed { opacity: .7; }
+.ride-card { --ride-color: var(--muted); padding: 15px 13px; position: relative; overflow: hidden; margin-bottom: 10px; }
+.ride-metro { --ride-color: var(--metro); }
+.ride-bus { --ride-color: var(--bus); }
+.ride-tram { --ride-color: var(--tram); }
+.ride-event { display: grid; grid-template-columns: minmax(65px, 23%) 14px 1fr; gap: 8px; align-items: start; position: relative; }
+.ride-time { display: grid; gap: 4px; min-width: 0; }
+.ride-time > strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.ride-time > small { font-size: .7rem; line-height: 1.2; }
+.timeline-point { border: 3px solid var(--ride-color); background: var(--surface); border-radius: 50%; height: 14px; width: 14px; z-index: 1; margin-top: 4px; }
+.ride-stop { display: grid; gap: 5px; min-width: 0; }
+.ride-stop > strong { font-size: 1.08rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ride-line, .ride-stops { margin-left: calc(max(65px, 23%) + 8px + 5px); padding-left: 17px; border-left: 4px solid var(--ride-color); }
+.ride-line { display: flex; align-items: center; gap: 9px; padding-top: 11px; padding-bottom: 11px; }
+.ride-line > strong { font-size: .91rem; overflow-wrap: anywhere; }
+.ride-stops { padding-bottom: 13px; color: var(--muted); font-size: .86rem; }
+.ride-stops summary { cursor: pointer; padding: 8px 0; }
+.ride-stops ul { margin: 3px 0 0; padding-left: 17px; line-height: 1.65; }
+.boarded-button { margin-top: 10px; width: 100%; border-top: 1px solid var(--line); justify-content: flex-start; }
+.boarded-button.is-boarded { color: var(--accent); }
+.walk-card { display: flex; gap: 9px; align-items: center; padding: 14px; margin-bottom: 10px; }
+.walk-card .secondary { margin-left: auto; }
+@media (max-width: 360px) {
+  .journey-result { padding: 13px; }
+  .journey-time { font-size: 1rem; }
+  .transfer-time > strong { font-size: 1.15rem; }
+  .transfer-bottom { font-size: .76rem; }
+  .journey-field-row { gap: 3px; }
+  .swap-button { width: 40px; flex: none; }
+  .journey-inputs { gap: 4px; }
+}
+.event-countdown { color: var(--accent); font-size: .78rem; font-weight: 650; }
